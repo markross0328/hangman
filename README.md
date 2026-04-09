@@ -2,7 +2,7 @@
 
 A full-stack implementation of the classic Hangman game. It features a React frontend, a Node.js/Express REST API, and a local DynamoDB database to track player statistics.
 
-## 🌟 Features
+## Features
 
 - **Core Gameplay**: Standard hangman rules with visual feedback for up to 5 incorrect guesses.
 - **Player Tracking**: Users can enter a username to track lifetime wins, losses, and win percentages. Data is persisted to a local DynamoDB instance via the backend API.
@@ -22,7 +22,6 @@ A full-stack implementation of the classic Hangman game. It features a React fro
 2. From the repository root, start the services:
    ```bash
    docker compose up --build
-   docker compose up --build
    ```
 3. Access the application at `http://localhost:8080` (or `http://localhost:5173` if running locally).
 
@@ -39,11 +38,8 @@ You can run the components individually to facilitate local development.
    cd api
    npm install
    npm start
-   cd api
-   npm install
-   npm start
+ 
    ```
-3. **Start the Frontend**:
 3. **Start the Frontend**:
    ```bash
    cd ..
