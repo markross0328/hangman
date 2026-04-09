@@ -1,75 +1,84 @@
-# React Hangman Game
+# Hangman Game with Player Tracking
 
-A modern, premium digital version of the classic Hangman game built with React, Vite, and tailored custom CSS.
+A modern, premium digital version of the classic Hangman game built with **React**, **Vite**, **Express**, **DynamoDB**, and **Docker**.
 
-## Features
+## 🌟 Features
 
 - **Classic Gameplay**: Guess the hidden word letter by letter.
-- **Visual Hangman**: A crisp, SVG-based hangman drawing that updates with each incorrect guess (6 stages).
+- **Visual Hangman**: A crisp graphic that updates with each incorrect guess (up to 5 mistakes).
 - **Interactive Keyboard**: On-screen QWERTY keyboard with color-coded feedback:
-  - Green: Correct guess
-  - Red (crossed out): Incorrect guess
+  - **🟢 Green**: Correct guess
+  - **🔴 Red (crossed out)**: Incorrect guess
 - **Status Tracking**: Live tally of "Letters Used" and visual indicator for "Lives Left".
 - **Dynamic Screens**: Start screen, Interactive Game screen, and Win/Loss modals.
 - **Premium UI**: Crafted using a modern dark theme, smooth CSS animations, glassmorphism-inspired elements, and the 'Outfit' Google Font.
 
-## Tech Stack
+## 🏆 NEW: Player Tracking System
 
-- **Framework**: React 18
-- **Tooling**: Vite
-- **Styling**: Vanilla CSS (Custom dark theme)
-- **Deployment**: Docker (Multi-stage build with Node + Nginx)
+Thanks to our new integration with **AWS DynamoDB**, you can now track your lifetime Hangman statistics!
 
-## Getting Started
+- **Track the current player name**: Players enter their name to retrieve their stats or create a new profile.
+- **Track current players wins and losses**: Every win or loss is securely stored in a scalable NoSQL database.
+- **Live percentage tracking**: The frontend dynamically calculates and displays the current win percentage directly in the HUD!
 
-### Prerequisites
+## 🛠️ Tech Stack
 
-- Node.js (v20+ recommended)
-- Docker (optional, for containerized run)
+- **Frontend**: React 18, Vite, Vitest, React Testing Library
+- **Backend API**: Node.js, Express, Jest
+- **Database**: local AWS DynamoDB via `DynamoDBDocumentClient`
+- **Containerization**: Docker Compose
 
-### Running Locally
+## 🚀 Getting Started
 
-1. Clone or navigate to the repository directory.
-2. Install dependencies:
+We leverage **Docker Compose** to instantly spin up the Frontend, Backend API, and Database simultaneously.
+
+### Running the Application
+
+1. Make sure you have **Docker** and **Docker Compose** installed on your workstation.
+2. In the root directory, start all services:
    ```bash
-   npm install
+   docker compose up --build
    ```
-3. Start the Vite development server:
+3. Open your browser to the URL provided by the Frontend container (usually `http://localhost:8080` or `http://localhost:5173` if running `npm run dev` locally).
+
+### Running Locally without Docker
+
+If you wish to run the individual components:
+
+1. **Start DynamoDB**:
    ```bash
+   docker run -p 8000:8000 amazon/dynamodb-local -jar DynamoDBLocal.jar -sharedDb -inMemory
+   ```
+2. **Start the API**:
+   ```bash
+   cd api
+   npm install
+   npm start
+   ```
+3. **Start the Frontend**:
+   ```bash
+   cd ..
+   npm install
    npm run dev
    ```
-4. Open your browser to the URL provided by Vite (usually `http://localhost:5173`).
 
-### Running with Docker
+## 📝 Testing
 
-This project includes a multi-stage Dockerfile that builds the React application and serves the static production files using Nginx.
+This application contains full unit test coverage for the new feature!
 
-1. Build the Docker image:
-   ```bash
-   docker build -t react-hangman .
-   ```
-2. Run the Docker container:
-   ```bash
-   docker run -d -p 8080:80 react-hangman
-   ```
-3. Open your browser to `http://localhost:8080`.
+- **Frontend UI Testing**:
+  ```bash
+  npm run test
+  ```
+- **Backend API Testing**:
+  ```bash
+  cd api
+  npm run test
+  ```
 
-## Component Architecture
+## 🏗️ Architecture Design
 
-The application is structured logically to separate concerns:
-
-- `App.jsx`: The main controller. Manages game state (`playing`, `won`, `lost`), tracks `guessedLetters`, derives game logic (lives left, win/loss conditions), and handles keyboard events.
-- `components/`
-  - `StartScreen.jsx`: The initial landing view.
-  - `HangmanFigure.jsx`: Pure SVG component rendering the hangman base, pole, rope, and body parts based on `wrongGuesses`.
-  - `WordDisplay.jsx`: Renders the underscores and revealed letters of the secret word.
-  - `Keyboard.jsx`: Renders the interactive letter buttons.
-  - `LettersUsed.jsx`: Displays a list of all letters guessed so far.
-  - `LivesDisplay.jsx`: Shows remaining lives both textually and visually.
-  - `GameOverScreen.jsx`: The win/loss popup modal with a "Play Again" button.
-- `data/`
-  - `words.js`: Contains the pool of possible words and a utility function to fetch a random one.
-
-## Design Decisions
-
-- **CSS Variables**: `index.css` defines a robust design system using CSS variables (`--primary`, `--correct`, `--wrong`, `--surface`, etc.), making the color scheme cohesive and easy to maintain or modify.
+- `docker-compose.yml`: Binds the `dynamodb-local` container alongside the Node API (`hangman-api`) and the Vite React app (`hangman-frontend`).
+- `api/db.js`: Contains robust initialization logic using `@aws-sdk/client-dynamodb` mapping to easily wrap standard Node logic in `DynamoDBDocumentClient`.
+- `api/index.js`: Simple, fast Express routing that powers `GET /player/:name` and `PUT /player/:name`.
+- `App.jsx`: Master React controller. Manages synchronous UI changes optimizing for speed while asynchronously syncing updates (wins/losses) back onto to the Express API via REST calls.

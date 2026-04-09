@@ -6,6 +6,7 @@ import Keyboard from './components/Keyboard';
 import LettersUsed from './components/LettersUsed';
 import LivesDisplay from './components/LivesDisplay';
 import GameOverScreen from './components/GameOverScreen';
+import PlayerStatsDisplay from './components/PlayerStatsDisplay';
 import { getRandomWord } from './data/words';
 import './App.css';
 
@@ -13,6 +14,9 @@ function App() {
   const [gameState, setGameState] = useState('start'); // start, playing, won, lost
   const [wordToGuess, setWordToGuess] = useState('');
   const [guessedLetters, setGuessedLetters] = useState([]);
+  
+  // New state for player tracking
+  const [playerStats, setPlayerStats] = useState(null);
 
   // Calculate game status derived from state
   const MAX_MISTAKES = 5;
@@ -23,16 +27,56 @@ function App() {
   const isWon = wordToGuess.length > 0 && wordToGuess.split('').every(letter => guessedLetters.includes(letter));
   const isLost = livesLeft <= 0;
 
+  // Sync player stats to backend via PUT request
+  const updatePlayerStatsDb = async (updatedStats) => {
+    try {
+      await fetch(`http://localhost:3001/player/${encodeURIComponent(updatedStats.playerName)}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          wins: updatedStats.wins,
+          losses: updatedStats.losses
+        })
+      });
+    } catch (err) {
+      console.error("Failed to sync stats to database:", err);
+    }
+  };
+
   useEffect(() => {
     if (gameState !== 'playing') return;
+    
     if (isWon) {
-      setTimeout(() => setGameState('won'), 500); 
+      setTimeout(() => {
+        setGameState('won');
+        
+        // Optimistically update local state and then DB
+        if (playerStats) {
+          const newStats = { ...playerStats, wins: playerStats.wins + 1 };
+          setPlayerStats(newStats);
+          updatePlayerStatsDb(newStats);
+        }
+      }, 500); 
     } else if (isLost) {
-      setTimeout(() => setGameState('lost'), 500); // delay
-    }
-  }, [guessedLetters, isWon, isLost, gameState]);
+      setTimeout(() => {
+        setGameState('lost');
 
-  const startGame = () => {
+        // Optimistically update local state and then DB
+        if (playerStats) {
+          const newStats = { ...playerStats, losses: playerStats.losses + 1 };
+          setPlayerStats(newStats);
+          updatePlayerStatsDb(newStats);
+        }
+      }, 500); 
+    }
+  }, [guessedLetters, isWon, isLost, gameState, playerStats]); // added playerStats to dep array so we capture latest
+
+  const startGame = (player = playerStats) => { // Allow passing in a newly logged in player
+    if (player) {
+      setPlayerStats(player);
+    }
     setWordToGuess(getRandomWord());
     setGuessedLetters([]);
     setGameState('playing');
@@ -60,12 +104,14 @@ function App() {
   }, [addGuessedLetter]);
 
   if (gameState === 'start') {
+    // We pass startGame as the onPlay callback handling the initial login flow
     return <StartScreen onPlay={startGame} />;
   }
 
   return (
     <div className="app-container">
       <div className="top-bar">
+        <PlayerStatsDisplay playerStats={playerStats} />
         <div className="title-box">
           <h1 className="main-title">Hangman</h1>
         </div>
@@ -89,7 +135,7 @@ function App() {
         <GameOverScreen
           isWon={gameState === 'won'}
           word={wordToGuess}
-          onPlayAgain={startGame}
+          onPlayAgain={() => startGame()} // Resets game with same player
         />
       )}
     </div>

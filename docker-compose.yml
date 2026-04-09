@@ -1,0 +1,34 @@
+version: '3.8'
+
+services:
+  dynamodb-local:
+    image: amazon/dynamodb-local:latest
+    container_name: dynamodb-local
+    ports:
+      - "8000:8000"
+    command: "-jar DynamoDBLocal.jar -sharedDb -inMemory"
+
+  api:
+    build:
+      context: ./api
+    container_name: hangman-api
+    ports:
+      - "3001:3001"
+    environment:
+      - PORT=3001
+      - DYNAMODB_ENDPOINT=http://dynamodb-local:8000
+      - AWS_REGION=us-east-1
+      - AWS_ACCESS_KEY_ID=fakeMyKeyId
+      - AWS_SECRET_ACCESS_KEY=fakeSecretAccessKey
+    depends_on:
+      - dynamodb-local
+
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: hangman-frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
